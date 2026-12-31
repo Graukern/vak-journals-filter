@@ -7,7 +7,6 @@
 """
 
 import os
-import json
 import sys
 
 
@@ -47,43 +46,14 @@ class ParserWrapper:
             # Импортируем парсер напрямую вместо запуска через subprocess
             import parser
             
-            # Запускаем парсер
-            parser.main()
-            
-            # Проверяем создание файла с данными
-            if not os.path.exists(self.output_file):
-                return {
-                    "journals_processed": 0,
-                    "white_list_journals": 0,
-                    "rsci_journals": 0,
-                    "error": "Файл с результатами не создан"
-                }
-            
-            # Загружаем данные для статистики
-            try:
-                with open(self.output_file, 'r', encoding='utf-8') as file:
-                    journals = json.load(file)
-                
-                # Считаем статистику
-                journals_count = len(journals)
-                white_list_count = sum(
-                    1 for j in journals if j.get("white_level") != "none"
-                )
-                rsci_count = sum(1 for j in journals if j.get("RSCI"))
-                
-                return {
-                    "journals_processed": journals_count,
-                    "white_list_journals": white_list_count,
-                    "rsci_journals": rsci_count
-                }
-            except Exception as e:
-                return {
-                    "journals_processed": 0,
-                    "white_list_journals": 0,
-                    "rsci_journals": 0,
-                    "error": f"Ошибка при чтении файла результатов: {str(e)}"
-                }
-                
+            journals = parser.main(self.output_file)
+            return {
+                "journals_processed": len(journals),
+                "white_list_journals": sum(
+                    j.get("white_level") not in (None, "", "none") for j in journals
+                ),
+                "rsci_journals": sum(1 for j in journals if j.get("RSCI")),
+            }
         except Exception as e:
             # В случае любой ошибки возвращаем нули
             return {
@@ -91,4 +61,4 @@ class ParserWrapper:
                 "white_list_journals": 0,
                 "rsci_journals": 0,
                 "error": str(e)
-            } 
+            }

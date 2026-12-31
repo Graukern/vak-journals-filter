@@ -255,9 +255,8 @@ async def check_rcsi_status(issn, journal_name="", session=None):
         
         return status
     
-    except Exception:
-        # Ошибка при проверке журнала
-        return status
+    except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
+        raise RuntimeError(f"Не удалось проверить журнал в РЦНИ: {issn or journal_name}") from exc
     finally:
         if should_close_session:
             await session.close()
@@ -324,12 +323,9 @@ async def parse_vak_journals(base_url):
         print(f"Найдено {len(all_journals)} журналов со специальностью {target_specialty}")
         return all_journals
     
-    except aiohttp.ClientError as e:
-        print(f"Ошибка при запросе к сайту: {e}")
-        return all_journals
-    except Exception as e:
-        print(f"Произошла ошибка: {e}")
-        return all_journals
+    except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
+        raise RuntimeError("Не удалось загрузить перечень ВАК") from exc
+
 
 async def process_page(page, page_url, headers, session, target_specialty):
     """
@@ -347,7 +343,7 @@ async def process_page(page, page_url, headers, session, target_specialty):
             table = soup.find('table')
             
             if not table:
-                return [], set()
+                raise ValueError(f"На странице {page} нет таблицы ВАК")
             
             # Получаем все строки таблицы
             rows = table.find_all('tr')
@@ -493,85 +489,31 @@ async def process_page(page, page_url, headers, session, target_specialty):
                     journals.append(current_journal)
                     journal_keys.add(journal_key)
             
+            if not journals:
+                raise ValueError(f"На странице {page} не найдены журналы по специальности {target_specialty}")
             return journals, journal_keys
-            
-    except Exception:
-        # Ошибка при обработке страницы
-        return [], set()
+    except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
+        raise RuntimeError(f"Не удалось загрузить страницу ВАК {page}") from exc
+
 
 async def check_journals_status(journals_data):
-    """
-    Асинхронно проверяет статус журналов в РЦНИ и RSCI.
-    """
-    if not journals_data:
-        return journals_data
-    
-    print(f"Проверка {len(journals_data)} журналов в базах РЦНИ и RSCI...")
-    
-    # Счетчики для статистики
-    updated_count = 0
-    total_white_list = 0
-    total_rsci = 0
-    
-    # Создаем задачи для проверки журналов
+    """Проверяет все журналы перед заменой локальной базы."""
+    semaphore = asyncio.Semaphore(5)
     async with aiohttp.ClientSession() as session:
-        # Сначала подсчитываем статистику по уже имеющимся данным
-        for journal in journals_data:
-            if journal.get("white_level") and journal.get("white_level") != "none":
-                total_white_list += 1
-                
-            if journal.get("RSCI"):
-                total_rsci += 1
-        
-        # Создаем список журналов, требующих проверки
-        journals_to_check = []
-        for i, journal in enumerate(journals_data):
-            if not journal.get("white_level") or journal.get("white_level") == "none":
-                journals_to_check.append((i, journal))
-        
-        if journals_to_check:
-            print(f"Необходимо проверить {len(journals_to_check)} журналов")
-        
-            # Ограничим количество одновременных задач
-            # Максимум 5 одновременных запросов
-            semaphore = asyncio.Semaphore(5)
-            
-            async def check_journal_with_semaphore(idx, journal):
-                async with semaphore:
-                    return await check_rcsi_status(
-                        journal.get('issn', ''),
-                        journal.get('name_of_publication', ''),
-                        session
-                    )
-            
-            # Создаем задачи для проверки
-            tasks = [
-                check_journal_with_semaphore(i, journal) 
-                for i, (_, journal) in enumerate(journals_to_check)
-            ]
-            results = await asyncio.gather(*tasks)
-            
-            # Обновляем данные журналов
-            for (idx, journal), status in zip(journals_to_check, results):
-                if status.get("white_level") != "none":
-                    journal.update(status)
-                    
-                    # Увеличиваем счетчики
-                    if status.get("white_level") != "none":
-                        total_white_list += 1
-                    
-                    if status.get("RSCI"):
-                        total_rsci += 1
-                    
-                    updated_count += 1
-        
-    print("\nСтатистика:")
-    print(f"Всего журналов: {len(journals_data)}")
-    print(f"Обновлено записей: {updated_count}")
-    print(f"Журналов в белом списке: {total_white_list}")
-    print(f"Журналов в RSCI: {total_rsci}")
-    
+        async def check(journal):
+            async with semaphore:
+                return await check_rcsi_status(
+                    journal.get("issn", ""),
+                    journal.get("name_of_publication", ""),
+                    session,
+                )
+
+        results = await asyncio.gather(*(check(j) for j in journals_data))
+
+    for journal, status in zip(journals_data, results):
+        journal.update(status)
     return journals_data
+
 
 def save_to_json(data, filename):
     """
@@ -605,61 +547,22 @@ def save_to_json(data, filename):
             os.unlink(temp.name)
 
 
-async def main_async():
-    # Имя JSON-файла с данными
-    json_filename = "vak_journals_2.3.4.json"
-    journals_data = []
-    
-    # Определяем директорию приложения (директория, где находится EXE)
-    if getattr(sys, 'frozen', False):
-        # Если запущено как EXE
-        app_dir = os.path.dirname(sys.executable)
-    else:
-        # Если запущено как скрипт
-        app_dir = os.path.dirname(os.path.abspath(__file__))
-    
-    # Полный путь к файлу
-    full_path = os.path.join(app_dir, json_filename)
-    
-    # Проверяем, существует ли файл с данными
-    if os.path.exists(full_path):
-        print(f"Найден существующий файл с данными: {full_path}")
-        try:
-            # Загружаем данные из существующего файла
-            with open(full_path, 'r', encoding='utf-8') as f:
-                journals_data = json.load(f)
-            print(f"Загружено {len(journals_data)} журналов из файла")
-        except Exception as e:
-            print(f"Ошибка при чтении файла {full_path}: {e}")
-            journals_data = []
-    
-    # Если данные не загружены из файла, парсим с сайта ВАК
-    if not journals_data:
-        print("Данные не загружены из файла. Начинаем парсинг с сайта ВАК...")
-        # Базовый URL с фильтром по специальности 2.3.4
-        base_url = (
-            "https://vak.academy/?q=&issn=&scientific_specialties=2.3.4&category="
-            "&records_per_page=50"
-        )
-        
-        print("Парсинг данных...")
-        journals_data = await parse_vak_journals(base_url)
-    
-    # Асинхронно проверяем статус журналов в РЦНИ и RSCI
-    if journals_data:
-        journals_data = await check_journals_status(journals_data)
-        
-        # Сохраняем обновленные данные в JSON-файл
-        save_to_json(journals_data, json_filename)
-    else:
-        print("Данные не найдены")
+async def main_async(json_filename="vak_journals_2.3.4.json"):
+    base_url = (
+        "https://vak.academy/?q=&issn=&scientific_specialties=2.3.4&category="
+        "&records_per_page=50"
+    )
+    journals = await parse_vak_journals(base_url)
+    if not journals:
+        raise RuntimeError("В перечне ВАК не найдены журналы по специальности 2.3.4")
+    await check_journals_status(journals)
+    save_to_json(journals, json_filename)
+    return journals
 
-def main():
-    """
-    Точка входа в программу, запускает асинхронные функции
-    """
-    # Запускаем асинхронную функцию main_async
-    asyncio.run(main_async())
+
+def main(json_filename="vak_journals_2.3.4.json"):
+    return asyncio.run(main_async(json_filename))
+
 
 if __name__ == "__main__":
     main()
