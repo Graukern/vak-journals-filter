@@ -527,6 +527,10 @@ class JournalAnalyzerApp:
         Args:
             result: Результат выполнения обновления
         """
+        if "error" in result:
+            self._update_failed(result["error"] or "Неизвестная ошибка парсера")
+            return
+
         # Перезагружаем данные
         success = self.db.load_data()
         
@@ -571,4 +575,4 @@ class JournalAnalyzerApp:
         
         # Показываем сообщение об ошибке
         error_msg = f"Не удалось обновить данные: {error_message}"
-        messagebox.showerror("Ошибка", error_msg) 
+        messagebox.showerror("Ошибка", error_msg)
