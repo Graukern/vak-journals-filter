@@ -13,3 +13,13 @@ dependencies = [
 
 [dependency-groups]
 build = ["pyinstaller>=6.10,<7"]
+
+[project.scripts]
+vak-filter = "vak_filter.app:main"
+
+[build-system]
+requires = ["uv_build>=0.9,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "vak_filter"

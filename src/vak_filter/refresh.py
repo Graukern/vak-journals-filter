@@ -6,36 +6,27 @@
 Используется для запуска парсера из графического интерфейса.
 """
 
-import os
-import sys
+from .paths import DEFAULT_DATABASE, database_path
 
 
 class ParserWrapper:
     """
     Класс для запуска парсера журналов из GUI.
     """
-    
-    def __init__(self, output_file="vak_journals_2.3.4.json"):
+
+    def __init__(self, output_file=DEFAULT_DATABASE):
         """
         Инициализация обертки парсера
-        
+
         Args:
             output_file (str): Имя файла для сохранения результатов
         """
-        # Определяем директорию приложения (директория, где находится EXE)
-        if getattr(sys, 'frozen', False):
-            # Если запущено как EXE
-            app_dir = os.path.dirname(sys.executable)
-        else:
-            # Если запущено как скрипт
-            app_dir = os.path.dirname(os.path.abspath(__file__))
-            
-        self.output_file = os.path.join(app_dir, output_file)
-    
+        self.output_file = database_path(output_file)
+
     def run_parser(self):
         """
         Запуск парсера и возврат результатов
-        
+
         Returns:
             dict: Словарь с результатами парсинга:
                   journals_processed - количество обработанных журналов
@@ -44,8 +35,8 @@ class ParserWrapper:
         """
         try:
             # Импортируем парсер напрямую вместо запуска через subprocess
-            import parser
-            
+            from . import parser
+
             journals = parser.main(self.output_file)
             return {
                 "journals_processed": len(journals),

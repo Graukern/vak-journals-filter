@@ -6,7 +6,7 @@ import os
 import asyncio
 import aiohttp
 import datetime
-import sys
+from .paths import DEFAULT_DATABASE, database_path
 
 def get_total_pages(soup):
     """
@@ -17,7 +17,7 @@ def get_total_pages(soup):
         pagination_info = soup.select_one('div.dataTables_info')
         if pagination_info:
             info_text = pagination_info.text.strip()
-            
+
             # Ищем общее количество записей в тексте
             match = re.search(r'из (\d+) записей', info_text)
             if match:
@@ -27,7 +27,7 @@ def get_total_pages(soup):
                     (total_records + records_per_page - 1) // records_per_page
                 )
                 return total_pages
-        
+
         # Если не нашли информацию о записях, пробуем найти ссылки пагинации
         pagination = soup.select_one('div.dataTables_paginate')
         if pagination:
@@ -41,11 +41,11 @@ def get_total_pages(soup):
                         page_numbers.append(num)
                     except ValueError:
                         continue
-                
+
                 if page_numbers:
                     max_page = max(page_numbers)
                     return max_page
-        
+
         # Если ничего не нашли, возвращаем 2 страницы по умолчанию
         return 2
     except Exception:
@@ -55,13 +55,13 @@ def get_total_pages(soup):
 async def check_rcsi_status(issn, journal_name="", session=None):
     """
     Асинхронно проверяет статус журнала в базе РЦНИ и RSCI по его ISSN или названию.
-    
+
     Args:
         issn (str): ISSN журнала для проверки
-        journal_name (str): Название журнала (используется если поиск по ISSN 
+        journal_name (str): Название журнала (используется если поиск по ISSN
                            не дал результатов)
         session (aiohttp.ClientSession): Сессия для выполнения запросов
-        
+
     Returns:
         dict: словарь с ключами 'white_level' и 'RSCI' и их значениями
     """
@@ -69,15 +69,15 @@ async def check_rcsi_status(issn, journal_name="", session=None):
     if not session:
         session = aiohttp.ClientSession()
         should_close_session = True
-    
+
     try:
         if not issn and not journal_name:
             return {
-                "white_level": "none", 
-                "RSCI": False, 
+                "white_level": "none",
+                "RSCI": False,
                 "rcsi_url": "none"
             }
-        
+
         # Очищаем ISSN от возможных лишних символов
         cleaned_issn = ""
         if issn:
@@ -88,17 +88,17 @@ async def check_rcsi_status(issn, journal_name="", session=None):
             # Если длина больше 8, возможно склеены два ISSN - берем первый
             if len(cleaned_issn) > 8:
                 cleaned_issn = cleaned_issn[:8]
-            # Форматируем ISSN с дефисом 
+            # Форматируем ISSN с дефисом
             if len(cleaned_issn) == 8:
                 cleaned_issn = f"{cleaned_issn[:4]}-{cleaned_issn[4:]}"
-        
+
         # Статус по умолчанию
         status = {
-            "white_level": "none", 
-            "RSCI": False, 
+            "white_level": "none",
+            "RSCI": False,
             "rcsi_url": "none"
         }
-        
+
         # Заголовки для имитации браузера
         headers = {
             'User-Agent': ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
@@ -111,7 +111,7 @@ async def check_rcsi_status(issn, journal_name="", session=None):
             'Upgrade-Insecure-Requests': '1',
             'Cache-Control': 'max-age=0'
         }
-        
+
         # Сначала пробуем поиск по ISSN, если он есть
         found_by_issn = False
         if cleaned_issn:
@@ -120,22 +120,22 @@ async def check_rcsi_status(issn, journal_name="", session=None):
                 f"https://journalrank.rcsi.science/ru/record-sources/"
                 f"?s={cleaned_issn}&adv=true"
             )
-            
+
             # Добавляем таймаут 15 секунд для запроса
             async with session.get(
                 white_list_url, headers=headers, timeout=15
             ) as response:
                 response.raise_for_status()
                 html_content = await response.text()
-                
+
                 # Парсим страницу с результатами поиска
                 soup = BeautifulSoup(html_content, 'html.parser')
-                
+
                 # Проверяем наличие результатов
                 no_results_text = soup.find(
                     string=re.compile('Ничего не найдено')
                 )
-                
+
                 if not no_results_text:
                     found_by_issn = True
                     links = soup.select('a[href*="/record-sources/details/"]')
@@ -143,7 +143,7 @@ async def check_rcsi_status(issn, journal_name="", session=None):
                 else:
                     # Не найден в базе РЦНИ, пробуем альтернативные методы
                     pass
-        
+
         # Если по ISSN не нашли и есть название журнала, пробуем поиск по названию
         if not found_by_issn and journal_name:
             # Формируем URL для поиска по названию
@@ -152,18 +152,18 @@ async def check_rcsi_status(issn, journal_name="", session=None):
                 f"https://journalrank.rcsi.science/ru/search/"
                 f"?s={search_term}&adv=false"
             )
-            
+
             async with session.get(
                 search_url, headers=headers, timeout=15
             ) as search_response:
                 search_response.raise_for_status()
                 search_html = await search_response.text()
-                
+
                 search_soup = BeautifulSoup(search_html, 'html.parser')
                 journal_links = search_soup.select(
                     'a[href*="/record-sources/details/"]'
                 )
-                
+
                 if journal_links:
                     # Найдены результаты при поиске по названию журнала
                     links = journal_links
@@ -173,37 +173,37 @@ async def check_rcsi_status(issn, journal_name="", session=None):
         elif not found_by_issn:
             # Если поиск по ISSN не дал результатов и нет названия
             return status
-        
+
         # Обработка найденных результатов (по ISSN или названию)
         if links:
             # Переходим на детальную страницу журнала
             journal_detail_link = links[0]['href']
-            
+
             # Формируем полный URL если это относительная ссылка
             if not journal_detail_link.startswith('http'):
                 journal_detail_link = (
                     f"https://journalrank.rcsi.science{journal_detail_link}"
                 )
-            
+
             # Сохраняем ссылку на журнал
             status["rcsi_url"] = journal_detail_link
-            
+
             # Запрашиваем детальную страницу
             async with session.get(
                 journal_detail_link, headers=headers, timeout=15
             ) as detail_response:
                 detail_response.raise_for_status()
                 detail_html = await detail_response.text()
-                
+
                 # Парсим детальную страницу
                 detail_soup = BeautifulSoup(detail_html, 'html.parser')
-                
+
                 # Проверяем уровень белого списка
                 level_found = False
-                
-                # Ищем уровень журнала 
+
+                # Ищем уровень журнала
                 level_elem = (
-                    detail_soup.select_one('.level-circle-value') 
+                    detail_soup.select_one('.level-circle-value')
                     or detail_soup.select_one('.level-value')
                 )
                 if level_elem:
@@ -212,7 +212,7 @@ async def check_rcsi_status(issn, journal_name="", session=None):
                         white_level = level_text  # Убираем префикс "K"
                         status["white_level"] = white_level
                         level_found = True
-                
+
                 # Если не нашли уровень, проверяем любое упоминание о ВАК
                 if not level_found:
                     page_text = detail_soup.get_text().lower()
@@ -221,11 +221,11 @@ async def check_rcsi_status(issn, journal_name="", session=None):
                             'span.badge[title*="Перечень ВАК"]'
                         ) or 'перечень вак' in page_text
                     )
-                    
+
                     if vak_badge:
                         status["white_level"] = "0"  # "0" вместо "K"
                         level_found = True
-                
+
                 # Если журнал найден в белом списке, проверяем RSCI
                 if level_found:
                     # Проверяем наличие RSCI на странице
@@ -233,7 +233,7 @@ async def check_rcsi_status(issn, journal_name="", session=None):
                     rsci_badge = detail_soup.select_one(
                         'span.badge[title*="RSCI"]'
                     )
-                    if (rsci_badge or "rsci" in page_text 
+                    if (rsci_badge or "rsci" in page_text
                             or "ядро рниш" in page_text):
                         status["RSCI"] = True
                     else:
@@ -243,18 +243,18 @@ async def check_rcsi_status(issn, journal_name="", session=None):
                                 "https://journalrank.rcsi.science/ru/record-sources/"
                                 f"?s={cleaned_issn}&adv=true&rs=true"
                             )
-                            
+
                             async with session.get(
                                 rsci_url, headers=headers, timeout=15
                             ) as rsci_response:
                                 rsci_response.raise_for_status()
                                 rsci_html = await rsci_response.text()
-                                
+
                                 if "Ничего не найдено" not in rsci_html:
                                     status["RSCI"] = True
-        
+
         return status
-    
+
     except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
         raise RuntimeError(f"Не удалось проверить журнал в РЦНИ: {issn or journal_name}") from exc
     finally:
@@ -268,22 +268,22 @@ async def parse_vak_journals(base_url):
     """
     # Целевая специализация
     target_specialty = "2.3.4"
-    
+
     # Заголовки для имитации браузера
     headers = {
         'User-Agent': ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
                       'AppleWebKit/537.36 (KHTML, like Gecko) '
                       'Chrome/91.0.4472.124 Safari/537.36')
     }
-    
+
     all_journals = []
     # Множество для отслеживания уже обработанных журналов
     processed_journals = set()
-    
+
     try:
         async with aiohttp.ClientSession() as session:
             # Получаем первую страницу для определения общего количества
-            
+
             # Добавляем таймаут 20 секунд для запроса
             async with session.get(
                 base_url, headers=headers, timeout=20
@@ -291,10 +291,10 @@ async def parse_vak_journals(base_url):
                 response.raise_for_status()
                 html_content = await response.text()
                 soup = BeautifulSoup(html_content, 'html.parser')
-            
+
                 # Определяем общее количество страниц
                 total_pages = get_total_pages(soup)
-                
+
                 # Создаем задачи для обработки страниц
                 page_tasks = []
                 for page in range(1, total_pages + 1):
@@ -308,10 +308,10 @@ async def parse_vak_journals(base_url):
                             page, page_url, headers, session, target_specialty
                         )
                     )
-                
+
                 # Ждем завершения всех задач и собираем результаты
                 page_results = await asyncio.gather(*page_tasks)
-                
+
                 # Обрабатываем результаты и удаляем дубликаты
                 for journals, journal_keys in page_results:
                     for journal in journals:
@@ -319,10 +319,10 @@ async def parse_vak_journals(base_url):
                         if journal_key not in processed_journals:
                             all_journals.append(journal)
                             processed_journals.add(journal_key)
-        
+
         print(f"Найдено {len(all_journals)} журналов со специальностью {target_specialty}")
         return all_journals
-    
+
     except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
         raise RuntimeError("Не удалось загрузить перечень ВАК") from exc
 
@@ -338,36 +338,36 @@ async def process_page(page, page_url, headers, session, target_specialty):
             response.raise_for_status()
             html_content = await response.text()
             soup = BeautifulSoup(html_content, 'html.parser')
-        
+
             # Находим таблицу с данными
             table = soup.find('table')
-            
+
             if not table:
                 raise ValueError(f"На странице {page} нет таблицы ВАК")
-            
+
             # Получаем все строки таблицы
             rows = table.find_all('tr')
-            
+
             # Словарь для хранения текущего журнала
             current_journal = None
             prev_number = None
             has_target_specialty = False
             journal_relevance = True  # По умолчанию журнал считается актуальным
-            
+
             journals = []
             journal_keys = set()
-            
+
             # Пропускаем заголовок таблицы
             for row in rows[1:]:
                 # Получаем все ячейки текущей строки
                 cells = row.find_all('td')
-                
+
                 if not cells:
                     continue
-                    
+
                 # Проверяем, есть ли номер журнала (новая запись)
                 number_cell = cells[0].text.strip()
-                
+
                 # Если ячейка с номером не пуста - это новый журнал
                 if number_cell and number_cell != prev_number:
                     # Сохраняем предыдущий журнал с нужной специальностью
@@ -377,11 +377,11 @@ async def process_page(page, page_url, headers, session, target_specialty):
                             # Добавим журнал без проверки РЦНИ
                             journals.append(current_journal)
                             journal_keys.add(journal_key)
-                    
+
                     # Извлекаем данные о журнале
                     journal_name = cells[1].text.strip() if len(cells) > 1 else ""
                     issn = cells[2].text.strip() if len(cells) > 2 else ""
-                    
+
                     # Очищаем ISSN от возможных лишних символов
                     cleaned_issn = ""
                     if issn:
@@ -392,10 +392,10 @@ async def process_page(page, page_url, headers, session, target_specialty):
                         # Если длина больше 8, возможно склеены два ISSN - берем первый
                         if len(cleaned_issn) > 8:
                             cleaned_issn = cleaned_issn[:8]
-                        # Форматируем ISSN с дефисом 
+                        # Форматируем ISSN с дефисом
                         if len(cleaned_issn) == 8:
                             cleaned_issn = f"{cleaned_issn[:4]}-{cleaned_issn[4:]}"
-                    
+
                     # Формируем ссылку на elibrary
                     elibrary_url = "none"
                     if cleaned_issn:
@@ -410,20 +410,20 @@ async def process_page(page, page_url, headers, session, target_specialty):
                             f"https://elibrary.ru/titles.asp?rubriccode=&sortorder=4"
                             f"&titlename={search_term}&order=1"
                         )
-                    
+
                     # Определяем категорию ВАК, или "none" если не указана
                     vak_category = ""
                     if len(cells) > 5:
                         vak_category = cells[5].text.strip()
-                    
+
                     # Если категория пустая, устанавливаем "none"
                     if not vak_category:
                         vak_category = "none"
                     # Если начинается с "К" и далее цифра, удаляем "К"
-                    elif (vak_category.startswith('К') 
+                    elif (vak_category.startswith('К')
                           and vak_category[1:].isdigit()):
                         vak_category = vak_category[1:]
-                    
+
                     # Создаем новый журнал
                     current_journal = {
                         "id": number_cell,
@@ -438,22 +438,22 @@ async def process_page(page, page_url, headers, session, target_specialty):
                         "elibrary_url": elibrary_url,
                         "relevance": True  # По умолчанию журнал актуален
                     }
-                    
+
                     prev_number = number_cell
                     # Сбрасываем флаг для нового журнала
                     has_target_specialty = False
                     journal_relevance = True  # Сбрасываем статус актуальности для нового журнала
-                
+
                 # Извлекаем научную специальность и дату включения
                 if len(cells) > 3 and current_journal:
                     specialty = cells[3].text.strip()
                     # Проверяем, содержит ли специальность нашу целевую (2.3.4)
                     if specialty and target_specialty in specialty:
                         has_target_specialty = True
-                        
+
                         # Получаем дату
                         date = cells[4].text.strip() if len(cells) > 4 else ""
-                        
+
                         # Проверка актуальности журнала по дате
                         if date and "по " in date:
                             # Формат даты: "с DD.MM.YYYY по DD.MM.YYYY"
@@ -462,33 +462,33 @@ async def process_page(page, page_url, headers, session, target_specialty):
                                 day, month, year = map(int, match.groups())
                                 end_date = datetime.date(year, month, day)
                                 today = datetime.date.today()
-                                
+
                                 # Если срок истёк, отмечаем журнал как неактуальный
                                 if end_date < today:
                                     journal_relevance = False
                                     current_journal["relevance"] = False
-                        
+
                         # Проверяем, что мы еще не добавили эту специальность
                         specialty_exists = False
                         for spec in current_journal["specialties"]:
                             if spec["scientific_specialty"] == specialty:
                                 specialty_exists = True
                                 break
-                        
+
                         if not specialty_exists and date:
                             # Добавляем специальность и дату как объект
                             current_journal["specialties"].append({
                                 "scientific_specialty": specialty,
                                 "date": date
                             })
-            
+
             # Добавляем последний журнал на странице с нужной специальностью
             if current_journal and has_target_specialty:
                 journal_key = f"{current_journal['id']}_{current_journal['issn']}"
                 if journal_key not in journal_keys:
                     journals.append(current_journal)
                     journal_keys.add(journal_key)
-            
+
             if not journals:
                 raise ValueError(f"На странице {page} не найдены журналы по специальности {target_specialty}")
             return journals, journal_keys
@@ -518,22 +518,13 @@ async def check_journals_status(journals_data):
 def save_to_json(data, filename):
     """
     Сохраняет данные в JSON-файл
-    
+
     Args:
         data: Данные для сохранения
         filename: Имя файла
     """
-    # Определяем директорию приложения (директория, где находится EXE)
-    if getattr(sys, 'frozen', False):
-        # Если запущено как EXE
-        app_dir = os.path.dirname(sys.executable)
-    else:
-        # Если запущено как скрипт
-        app_dir = os.path.dirname(os.path.abspath(__file__))
-    
-    # Полный путь к файлу
-    full_path = os.path.join(app_dir, filename)
-    
+    full_path = database_path(filename)
+
     # Замена в пределах одного каталога сохраняет прежнюю базу при сбое записи.
     temp = tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", dir=os.path.dirname(full_path), delete=False
@@ -547,7 +538,7 @@ def save_to_json(data, filename):
             os.unlink(temp.name)
 
 
-async def main_async(json_filename="vak_journals_2.3.4.json"):
+async def main_async(json_filename=DEFAULT_DATABASE):
     base_url = (
         "https://vak.academy/?q=&issn=&scientific_specialties=2.3.4&category="
         "&records_per_page=50"
@@ -560,7 +551,7 @@ async def main_async(json_filename="vak_journals_2.3.4.json"):
     return journals
 
 
-def main(json_filename="vak_journals_2.3.4.json"):
+def main(json_filename=DEFAULT_DATABASE):
     return asyncio.run(main_async(json_filename))
 
 

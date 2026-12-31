@@ -1,11 +1,11 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from gui import JournalAnalyzerApp
+from vak_filter.gui import JournalAnalyzerApp
 
 
 class UpdateNotificationTests(unittest.TestCase):
-    @patch("gui.messagebox")
+    @patch("vak_filter.gui.messagebox")
     def test_parser_error_does_not_reload_old_database_as_success(self, dialogs):
         app = JournalAnalyzerApp.__new__(JournalAnalyzerApp)
         app.db = Mock()

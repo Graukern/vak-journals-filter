@@ -12,6 +12,6 @@ if __name__ == "__main__":
         "--windowed",
         "--onefile",
         "--hidden-import=openpyxl",
-        f"--paths={root}",
+        f"--paths={root / 'src'}",
         str(root / "main.py"),
     ])

@@ -8,7 +8,7 @@
 
 import sys
 import traceback
-from main import main
+from vak_filter.app import main
 
 if __name__ == "__main__":
     try:
@@ -18,7 +18,7 @@ if __name__ == "__main__":
         print("Произошла ошибка:", str(e))
         print("Traceback:")
         traceback.print_exc()
-        
+
         # Ждем нажатия клавиши перед закрытием консоли
         input("\nНажмите Enter для закрытия...")
-        sys.exit(1) 
+        sys.exit(1)

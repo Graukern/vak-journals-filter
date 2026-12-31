@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from parser_wrapper import ParserWrapper
+from vak_filter.refresh import ParserWrapper
 
 
 class RefreshTests(unittest.TestCase):
@@ -17,8 +17,8 @@ class RefreshTests(unittest.TestCase):
         self.path.write_bytes(self.original)
         self.wrapper = ParserWrapper(self.path)
 
-    @patch("parser.parse_vak_journals")
-    @patch("parser.check_rcsi_status")
+    @patch("vak_filter.parser.parse_vak_journals")
+    @patch("vak_filter.parser.check_rcsi_status")
     def test_existing_database_is_replaced_with_fresh_results(self, check, fetch):
         fetch.return_value = [{"id": 2, "issn": "1234-5678", "white_level": "1"}]
         check.return_value = {"white_level": "none", "RSCI": False}
@@ -31,24 +31,24 @@ class RefreshTests(unittest.TestCase):
             {"id": 2, "issn": "1234-5678", "white_level": "none", "RSCI": False}
         ])
 
-    @patch("parser.parse_vak_journals", return_value=[])
+    @patch("vak_filter.parser.parse_vak_journals", return_value=[])
     def test_empty_list_preserves_database(self, fetch):
         self.assertIn("error", self.wrapper.run_parser())
         self.assertEqual(self.path.read_bytes(), self.original)
 
-    @patch("parser.parse_vak_journals", return_value=[{"issn": "1234-5678"}])
-    @patch("parser.aiohttp.ClientSession.get", side_effect=asyncio.TimeoutError)
+    @patch("vak_filter.parser.parse_vak_journals", return_value=[{"issn": "1234-5678"}])
+    @patch("vak_filter.parser.aiohttp.ClientSession.get", side_effect=asyncio.TimeoutError)
     def test_timeout_preserves_database(self, get, fetch):
         self.assertIn("error", self.wrapper.run_parser())
         get.assert_called_once()
         self.assertEqual(self.path.read_bytes(), self.original)
 
-    @patch("parser.aiohttp.ClientSession.get")
+    @patch("vak_filter.parser.aiohttp.ClientSession.get")
     def test_missing_table_on_second_page_aborts_refresh(self, get):
         response = MagicMock()
         response.text = AsyncMock(return_value='<div class="dataTables_info">из 51 записей</div>')
         get.return_value.__aenter__.return_value = response
-        import parser
+        from vak_filter import parser
         process_page = parser.process_page
 
         async def process(page, *args):
@@ -56,7 +56,7 @@ class RefreshTests(unittest.TestCase):
                 return [{"id": 2, "issn": "1234-5678"}], set()
             return await process_page(page, *args)
 
-        with patch("parser.process_page", process):
+        with patch("vak_filter.parser.process_page", process):
             result = self.wrapper.run_parser()
         self.assertIn("странице 2", result["error"])
         self.assertEqual(self.path.read_bytes(), self.original)
