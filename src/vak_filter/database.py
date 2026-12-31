@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 
 """
 Модуль для работы с данными журналов и их хранением.
@@ -10,8 +9,8 @@ import os
 
 import pandas as pd
 
-from .storage import save_to_json
 from .paths import DEFAULT_DATABASE, database_path
+from .storage import save_to_json
 
 
 class JournalDatabase:
@@ -40,7 +39,7 @@ class JournalDatabase:
         """
         try:
             if os.path.exists(self.filename):
-                with open(self.filename, 'r', encoding='utf-8') as file:
+                with open(self.filename, encoding="utf-8") as file:
                     self.journals = json.load(file)
                 return True
             return False
@@ -134,9 +133,7 @@ class JournalDatabase:
 
         return sorted(list(levels))
 
-    def filter_journals(
-        self, vak_categories=None, white_levels=None, in_rsci=None
-    ):
+    def filter_journals(self, vak_categories=None, white_levels=None, in_rsci=None):
         """
         Фильтрация журналов по заданным критериям
 
@@ -178,9 +175,7 @@ class JournalDatabase:
 
         return filtered_journals
 
-    def export_to_excel(
-        self, journals, output_file="vak_journals_filtered.xlsx"
-    ):
+    def export_to_excel(self, journals, output_file="vak_journals_filtered.xlsx"):
         """
         Экспорт журналов в Excel файл
 
@@ -195,19 +190,21 @@ class JournalDatabase:
             # Создаем DataFrame для экспорта
             data = []
             for journal in journals:
-                data.append({
-                    "Название журнала": journal.get("name_of_publication", ""),
-                    "ISSN": journal.get("issn", ""),
-                    "Категория ВАК": journal.get("vak_category", "none"),
-                    "Уровень белого списка": journal.get("white_level", "none"),
-                    "RSCI": "Да" if journal.get("RSCI") else "Нет",
-                    "Ссылка elibrary": journal.get("elibrary_url", ""),
-                    "Ссылка РЦНИ": journal.get("rcsi_url", "")
-                })
+                data.append(
+                    {
+                        "Название журнала": journal.get("name_of_publication", ""),
+                        "ISSN": journal.get("issn", ""),
+                        "Категория ВАК": journal.get("vak_category", "none"),
+                        "Уровень белого списка": journal.get("white_level", "none"),
+                        "RSCI": "Да" if journal.get("RSCI") else "Нет",
+                        "Ссылка elibrary": journal.get("elibrary_url", ""),
+                        "Ссылка РЦНИ": journal.get("rcsi_url", ""),
+                    }
+                )
 
             # Создаем DataFrame и сохраняем в Excel
             df = pd.DataFrame(data)
-            df.to_excel(output_file, index=False, engine='openpyxl')
+            df.to_excel(output_file, index=False, engine="openpyxl")
 
             return True
         except Exception:

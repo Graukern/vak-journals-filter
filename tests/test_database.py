@@ -30,13 +30,17 @@ class DatabaseTests(unittest.TestCase):
                 "white_level": "2",
                 "RSCI": True,
             }
-            self.assertTrue(JournalDatabase(path).save_data([
-                journal,
-                dict(journal, relevance=False),
-                dict(journal, vak_category="3"),
-                dict(journal, white_level="4"),
-                dict(journal, RSCI=False),
-            ]))
+            self.assertTrue(
+                JournalDatabase(path).save_data(
+                    [
+                        journal,
+                        dict(journal, relevance=False),
+                        dict(journal, vak_category="3"),
+                        dict(journal, white_level="4"),
+                        dict(journal, RSCI=False),
+                    ]
+                )
+            )
             db = JournalDatabase(path)
             matches = db.filter_journals(["1"], ["2"], True)
             self.assertEqual(matches, [journal])
@@ -46,6 +50,8 @@ class DatabaseTests(unittest.TestCase):
             try:
                 rows = list(workbook.active.values)
                 self.assertEqual(len(rows), 2)
-                self.assertEqual(rows[1][:5], ("Тестовый журнал", "0123-456X", "1", "2", "Да"))
+                self.assertEqual(
+                    rows[1][:5], ("Тестовый журнал", "0123-456X", "1", "2", "Да")
+                )
             finally:
                 workbook.close()

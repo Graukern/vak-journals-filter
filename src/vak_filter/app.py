@@ -1,11 +1,11 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 
 """
 Основной модуль запуска приложения для анализа журналов ВАК.
 """
 
 import tkinter as tk
+
 from .gui import JournalAnalyzerApp
 
 

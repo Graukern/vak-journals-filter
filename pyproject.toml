@@ -13,6 +13,10 @@ dependencies = [
 
 [dependency-groups]
 build = ["pyinstaller>=6.10,<7"]
+dev = [
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
+]
 
 [project.scripts]
 vak-filter = "vak_filter.app:main"
@@ -23,3 +27,12 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-name = "vak_filter"
+
+[tool.ruff]
+extend-exclude = ["venv", "build", "dist", ".uv-cache"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+
+[tool.ty.src]
+include = ["src", "tests", "scripts", "main.py"]

@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 
 """
 Модуль запуска приложения с отображением консоли.
@@ -8,6 +7,7 @@
 
 import sys
 import traceback
+
 from vak_filter.app import main
 
 if __name__ == "__main__":

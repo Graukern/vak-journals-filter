@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 
 """
 Модуль с графическим интерфейсом для работы с журналами.
@@ -8,7 +7,7 @@
 import os
 import threading
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import messagebox, ttk
 
 # Импорт наших модулей
 from .database import JournalDatabase
@@ -40,7 +39,7 @@ class JournalAnalyzerApp:
             "1": tk.BooleanVar(value=False),
             "2": tk.BooleanVar(value=False),
             "3": tk.BooleanVar(value=False),
-            "none": tk.BooleanVar(value=False)
+            "none": tk.BooleanVar(value=False),
         }
 
         self.white_levels = {
@@ -48,7 +47,7 @@ class JournalAnalyzerApp:
             "2": tk.BooleanVar(value=False),
             "3": tk.BooleanVar(value=False),
             "4": tk.BooleanVar(value=False),
-            "none": tk.BooleanVar(value=False)
+            "none": tk.BooleanVar(value=False),
         }
 
         self.rsci_var = tk.StringVar(value="all")
@@ -76,63 +75,40 @@ class JournalAnalyzerApp:
         self.root.configure(bg=secondary_color)
 
         # Настройка стиля кнопок
-        style.configure(
-            "TButton",
-            font=("Arial", 10, "bold"),
-            padding=5
-        )
+        style.configure("TButton", font=("Arial", 10, "bold"), padding=5)
 
         # Стиль для основной кнопки действия
-        style.configure(
-            "Accent.TButton",
-            font=("Arial", 10, "bold"),
-            padding=5
-        )
+        style.configure("Accent.TButton", font=("Arial", 10, "bold"), padding=5)
 
         # Пробуем улучшить внешний вид кнопок для Windows
-        if os.name == 'nt':  # Windows
-            style.theme_use('vista')
+        if os.name == "nt":  # Windows
+            style.theme_use("vista")
 
         # Стиль для меток
-        style.configure(
-            "TLabel",
-            font=("Arial", 9),
-            background=secondary_color
-        )
+        style.configure("TLabel", font=("Arial", 9), background=secondary_color)
 
         # Стиль для фреймов
-        style.configure(
-            "TFrame",
-            background=secondary_color
-        )
+        style.configure("TFrame", background=secondary_color)
 
         # Стиль для LabelFrame
         style.configure(
             "TLabelframe",
             font=("Arial", 9),
             background=secondary_color,
-            foreground=primary_color
+            foreground=primary_color,
         )
         style.configure(
             "TLabelframe.Label",
             font=("Arial", 9, "bold"),
             background=secondary_color,
-            foreground=primary_color
+            foreground=primary_color,
         )
 
         # Стиль для чекбоксов
-        style.configure(
-            "TCheckbutton",
-            font=("Arial", 9),
-            background=secondary_color
-        )
+        style.configure("TCheckbutton", font=("Arial", 9), background=secondary_color)
 
         # Стиль для радиокнопок
-        style.configure(
-            "TRadiobutton",
-            font=("Arial", 9),
-            background=secondary_color
-        )
+        style.configure("TRadiobutton", font=("Arial", 9), background=secondary_color)
 
         # Стиль для статусбара
         style.configure(
@@ -140,7 +116,7 @@ class JournalAnalyzerApp:
             font=("Arial", 9),
             padding=2,
             background="#f0f0f0",
-            relief=tk.SUNKEN
+            relief=tk.SUNKEN,
         )
 
         # Стиль для заголовка
@@ -148,7 +124,7 @@ class JournalAnalyzerApp:
             "Title.TLabel",
             font=("Arial", 12, "bold"),
             foreground=primary_color,
-            background=secondary_color
+            background=secondary_color,
         )
 
         # Стиль для статистики
@@ -156,7 +132,7 @@ class JournalAnalyzerApp:
             "Stats.TLabel",
             font=("Arial", 9, "bold"),
             foreground="#555555",
-            background=secondary_color
+            background=secondary_color,
         )
 
     def _on_filter_changed(self, event):
@@ -173,40 +149,24 @@ class JournalAnalyzerApp:
 
         # Верхняя панель с заголовком
         title_label = ttk.Label(
-            main_frame,
-            text="Фильтр журналов 2.3.4",
-            style="Title.TLabel"
+            main_frame, text="Фильтр журналов 2.3.4", style="Title.TLabel"
         )
         title_label.pack(pady=5)
 
         # Фрейм для фильтров
         filter_frame = ttk.LabelFrame(
-            main_frame,
-            text="Параметры фильтрации",
-            padding=5
+            main_frame, text="Параметры фильтрации", padding=5
         )
         filter_frame.pack(fill=tk.X, padx=5, pady=5)
 
         # Создаем три колонки для фильтров
-        vak_frame = ttk.LabelFrame(
-            filter_frame,
-            text="Категории ВАК",
-            padding=5
-        )
+        vak_frame = ttk.LabelFrame(filter_frame, text="Категории ВАК", padding=5)
         vak_frame.grid(row=0, column=0, padx=5, pady=5, sticky=tk.NSEW)
 
-        white_frame = ttk.LabelFrame(
-            filter_frame,
-            text="Белый список",
-            padding=5
-        )
+        white_frame = ttk.LabelFrame(filter_frame, text="Белый список", padding=5)
         white_frame.grid(row=0, column=1, padx=5, pady=5, sticky=tk.NSEW)
 
-        rsci_frame = ttk.LabelFrame(
-            filter_frame,
-            text="RSCI",
-            padding=5
-        )
+        rsci_frame = ttk.LabelFrame(filter_frame, text="RSCI", padding=5)
         rsci_frame.grid(row=0, column=2, padx=5, pady=5, sticky=tk.NSEW)
 
         # Настраиваем веса для колонок
@@ -216,80 +176,53 @@ class JournalAnalyzerApp:
 
         # Добавляем чекбоксы для категорий ВАК
         ttk.Checkbutton(
-            vak_frame,
-            text="Категория 1",
-            variable=self.vak_categories["1"]
+            vak_frame, text="Категория 1", variable=self.vak_categories["1"]
         ).pack(anchor=tk.W, pady=1)
 
         ttk.Checkbutton(
-            vak_frame,
-            text="Категория 2",
-            variable=self.vak_categories["2"]
+            vak_frame, text="Категория 2", variable=self.vak_categories["2"]
         ).pack(anchor=tk.W, pady=1)
 
         ttk.Checkbutton(
-            vak_frame,
-            text="Категория 3",
-            variable=self.vak_categories["3"]
+            vak_frame, text="Категория 3", variable=self.vak_categories["3"]
         ).pack(anchor=tk.W, pady=1)
 
         ttk.Checkbutton(
-            vak_frame,
-            text="Без категории",
-            variable=self.vak_categories["none"]
+            vak_frame, text="Без категории", variable=self.vak_categories["none"]
         ).pack(anchor=tk.W, pady=1)
 
         # Добавляем чекбоксы для белого списка
         ttk.Checkbutton(
-            white_frame,
-            text="Уровень 1",
-            variable=self.white_levels["1"]
+            white_frame, text="Уровень 1", variable=self.white_levels["1"]
         ).pack(anchor=tk.W, pady=1)
 
         ttk.Checkbutton(
-            white_frame,
-            text="Уровень 2",
-            variable=self.white_levels["2"]
+            white_frame, text="Уровень 2", variable=self.white_levels["2"]
         ).pack(anchor=tk.W, pady=1)
 
         ttk.Checkbutton(
-            white_frame,
-            text="Уровень 3",
-            variable=self.white_levels["3"]
+            white_frame, text="Уровень 3", variable=self.white_levels["3"]
         ).pack(anchor=tk.W, pady=1)
 
         ttk.Checkbutton(
-            white_frame,
-            text="Уровень 4",
-            variable=self.white_levels["4"]
+            white_frame, text="Уровень 4", variable=self.white_levels["4"]
         ).pack(anchor=tk.W, pady=1)
 
         ttk.Checkbutton(
-            white_frame,
-            text="Не входит",
-            variable=self.white_levels["none"]
+            white_frame, text="Не входит", variable=self.white_levels["none"]
         ).pack(anchor=tk.W, pady=1)
 
         # Добавляем радиокнопки для RSCI
         ttk.Radiobutton(
-            rsci_frame,
-            text="Все",
-            variable=self.rsci_var,
-            value="all"
+            rsci_frame, text="Все", variable=self.rsci_var, value="all"
         ).pack(anchor=tk.W, pady=1)
 
         ttk.Radiobutton(
-            rsci_frame,
-            text="Да",
-            variable=self.rsci_var,
-            value="yes"
+            rsci_frame, text="Да", variable=self.rsci_var, value="yes"
         ).pack(anchor=tk.W, pady=1)
 
         ttk.Radiobutton(
-            rsci_frame,
-            text="Нет",
-            variable=self.rsci_var,
-            value="no"
+            rsci_frame, text="Нет", variable=self.rsci_var, value="no"
         ).pack(anchor=tk.W, pady=1)
 
         # Фрейм для статистики и кнопок
@@ -302,29 +235,19 @@ class JournalAnalyzerApp:
         self.rsci_journals_var = tk.StringVar(value="В RSCI: 0")
 
         # Статистика и кнопки в одной строке
-        stats_frame = ttk.LabelFrame(
-            bottom_frame,
-            text="Статистика",
-            padding=3
-        )
+        stats_frame = ttk.LabelFrame(bottom_frame, text="Статистика", padding=3)
         stats_frame.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
         ttk.Label(
-            stats_frame,
-            textvariable=self.total_journals_var,
-            style="Stats.TLabel"
+            stats_frame, textvariable=self.total_journals_var, style="Stats.TLabel"
         ).pack(side=tk.LEFT, padx=5)
 
         ttk.Label(
-            stats_frame,
-            textvariable=self.white_list_journals_var,
-            style="Stats.TLabel"
+            stats_frame, textvariable=self.white_list_journals_var, style="Stats.TLabel"
         ).pack(side=tk.LEFT, padx=5)
 
         ttk.Label(
-            stats_frame,
-            textvariable=self.rsci_journals_var,
-            style="Stats.TLabel"
+            stats_frame, textvariable=self.rsci_journals_var, style="Stats.TLabel"
         ).pack(side=tk.LEFT, padx=5)
 
         # Кнопки
@@ -332,10 +255,7 @@ class JournalAnalyzerApp:
         button_frame.pack(side=tk.RIGHT, padx=5)
 
         ttk.Button(
-            button_frame,
-            text="Обновить",
-            command=self.start_update_data,
-            width=17
+            button_frame, text="Обновить", command=self.start_update_data, width=17
         ).pack(side=tk.LEFT, padx=2, pady=5)
 
         ttk.Button(
@@ -343,16 +263,13 @@ class JournalAnalyzerApp:
             text="Экспорт в Excel",
             command=self.filter_and_export,
             width=16,
-            style="Accent.TButton"
+            style="Accent.TButton",
         ).pack(side=tk.LEFT, padx=2, pady=5)
 
         # Статусбар
         self.status_var = tk.StringVar(value="Готов к работе")
         status_bar = ttk.Label(
-            main_frame,
-            textvariable=self.status_var,
-            style="Status.TLabel",
-            anchor=tk.W
+            main_frame, textvariable=self.status_var, style="Status.TLabel", anchor=tk.W
         )
         status_bar.pack(fill=tk.X, side=tk.BOTTOM, pady=(5, 0))
 
@@ -366,14 +283,15 @@ class JournalAnalyzerApp:
         # Считаем статистику
         total = len(all_journals)
         white_list_count = sum(
-            1 for j in all_journals
-            if j.get("white_level") != "none"
+            1 for j in all_journals if j.get("white_level") != "none"
         )
         rsci_count = sum(1 for j in all_journals if j.get("RSCI"))
 
         # Обновляем переменные статистики
         self.total_journals_var.set(
-            f"Доступно: {total} из {self.preview_total}" if self.preview_total else f"Всего: {total}"
+            f"Доступно: {total} из {self.preview_total}"
+            if self.preview_total
+            else f"Всего: {total}"
         )
         self.white_list_journals_var.set(f"В БС: {white_list_count}")
         self.rsci_journals_var.set(f"В RSCI: {rsci_count}")
@@ -390,14 +308,12 @@ class JournalAnalyzerApp:
         """
         # Получаем выбранные категории ВАК
         vak_selected = [
-            category for category, var in self.vak_categories.items()
-            if var.get()
+            category for category, var in self.vak_categories.items() if var.get()
         ]
 
         # Получаем выбранные уровни белого списка
         white_selected = [
-            level for level, var in self.white_levels.items()
-            if var.get()
+            level for level, var in self.white_levels.items() if var.get()
         ]
 
         # Получаем значение RSCI
@@ -411,7 +327,7 @@ class JournalAnalyzerApp:
         return {
             "vak_categories": vak_selected,
             "white_levels": white_selected,
-            "rsci": rsci_filter
+            "rsci": rsci_filter,
         }
 
     def filter_and_export(self):
@@ -421,8 +337,7 @@ class JournalAnalyzerApp:
         # Проверяем, существует ли файл с данными
         if not self.db.journals:
             messagebox.showwarning(
-                "Нет данных",
-                "База журналов пуста. Необходимо обновить базу."
+                "Нет данных", "База журналов пуста. Необходимо обновить базу."
             )
             return
 
@@ -430,14 +345,15 @@ class JournalAnalyzerApp:
         filters = self._get_selected_filters()
 
         # Если ничего не выбрано, выводим предупреждение
-        if not any([
-            filters["vak_categories"],
-            filters["white_levels"],
-            filters["rsci"] is not None
-        ]):
+        if not any(
+            [
+                filters["vak_categories"],
+                filters["white_levels"],
+                filters["rsci"] is not None,
+            ]
+        ):
             messagebox.showwarning(
-                "Нет фильтров",
-                "Выберите хотя бы один параметр для фильтрации."
+                "Нет фильтров", "Выберите хотя бы один параметр для фильтрации."
             )
             return
 
@@ -445,58 +361,50 @@ class JournalAnalyzerApp:
         filtered_journals = self.db.filter_journals(
             vak_categories=filters["vak_categories"],
             white_levels=filters["white_levels"],
-            in_rsci=filters["rsci"]
+            in_rsci=filters["rsci"],
         )
 
         # Проверяем, что есть результаты фильтрации
         if not filtered_journals:
             messagebox.showinfo(
-                "Результаты фильтрации",
-                "По заданным критериям журналы не найдены."
+                "Результаты фильтрации", "По заданным критериям журналы не найдены."
             )
             return
 
         # Путь к файлу Excel
-        filename = "vak_journals_preview.xlsx" if self.preview_total else "vak_journals_filtered.xlsx"
+        filename = (
+            "vak_journals_preview.xlsx"
+            if self.preview_total
+            else "vak_journals_filtered.xlsx"
+        )
         excel_path = os.path.join(os.getcwd(), filename)
 
         # Экспортируем в Excel
         if self.db.export_to_excel(filtered_journals, excel_path):
             # Показываем сообщение об успешном экспорте
-            msg = (
-                f"Отфильтровано {len(filtered_journals)} журналов.\n{excel_path}"
-            )
+            msg = f"Отфильтровано {len(filtered_journals)} журналов.\n{excel_path}"
             messagebox.showinfo("Экспорт завершен", msg)
 
             # Открываем файл
-            if os.name == 'nt':
+            if os.name == "nt":
                 os.startfile(excel_path)
         else:
             # Показываем сообщение об ошибке
-            messagebox.showerror(
-                "Ошибка экспорта",
-                "Не удалось экспортировать данные."
-            )
+            messagebox.showerror("Ошибка экспорта", "Не удалось экспортировать данные.")
 
     def start_update_data(self):
         """
         Запускает обновление данных в отдельном потоке
         """
         # Проверяем, не запущено ли уже обновление
-        is_running = (hasattr(self, "update_thread") and
-                      self.update_thread.is_alive())
+        is_running = hasattr(self, "update_thread") and self.update_thread.is_alive()
 
         if is_running:
-            messagebox.showinfo(
-                "Обновление",
-                "Обновление уже запущено"
-            )
+            messagebox.showinfo("Обновление", "Обновление уже запущено")
             return
 
         # Запрашиваем подтверждение
-        confirm_msg = (
-            "Обновить базу журналов? "
-        )
+        confirm_msg = "Обновить базу журналов? "
         if not messagebox.askyesno("Обновление", confirm_msg):
             return
 
@@ -505,8 +413,7 @@ class JournalAnalyzerApp:
 
         # Запускаем обновление в отдельном потоке
         self.update_thread = threading.Thread(
-            target=self._update_data_thread,
-            daemon=True
+            target=self._update_data_thread, daemon=True
         )
         self.update_thread.start()
 
@@ -542,7 +449,7 @@ class JournalAnalyzerApp:
             if messagebox.askyesno(
                 "Неполная выборка",
                 f"{summary} Локальная база не изменена.\n\n"
-                "Использовать доступные записи для фильтрации и экспорта до перезапуска?"
+                "Использовать доступные записи для фильтрации и экспорта до перезапуска?",
             ):
                 self.db.journals = journals
                 self.preview_total = total
@@ -558,8 +465,7 @@ class JournalAnalyzerApp:
         if not success:
             self.status_var.set("Ошибка при загрузке данных")
             messagebox.showerror(
-                "Ошибка",
-                "Не удалось загрузить данные после обновления."
+                "Ошибка", "Не удалось загрузить данные после обновления."
             )
             return
 
@@ -568,13 +474,13 @@ class JournalAnalyzerApp:
         self.update_journal_list()
 
         # Обновляем статус
-        journals_count = result.get('journals_processed', 0)
+        journals_count = result.get("journals_processed", 0)
         msg = f"Обновление завершено. Собрано {journals_count} журналов."
         self.status_var.set(msg)
 
         # Показываем сообщение
-        white_list_count = result.get('white_list_journals', 0)
-        rsci_count = result.get('rsci_journals', 0)
+        white_list_count = result.get("white_list_journals", 0)
+        rsci_count = result.get("rsci_journals", 0)
 
         info_msg = (
             f"База журналов успешно обновлена!\n\n"
