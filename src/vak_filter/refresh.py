@@ -4,49 +4,30 @@ import asyncio
 
 from .paths import DEFAULT_DATABASE, database_path
 from .sources.rcsi import check_journals_status
-from .sources.vak import parse_vak_journals
+from .sources.vak import VakResult, parse_vak_journals
 from .storage import save_to_json
 
 
-async def refresh_journals(json_filename=DEFAULT_DATABASE):
-    base_url = (
-        "https://vak.academy/?q=&issn=&scientific_specialties=2.3.4&category="
-        "&records_per_page=50"
-    )
-    journals = await parse_vak_journals(base_url)
-    if not journals:
+async def refresh_journals(json_filename=DEFAULT_DATABASE) -> VakResult:
+    result = await parse_vak_journals()
+    if not result.journals:
         raise RuntimeError("В перечне ВАК не найдены журналы по специальности 2.3.4")
-    await check_journals_status(journals)
-    save_to_json(journals, json_filename)
-    return journals
+    await check_journals_status(result.journals)
+    if len(result.journals) == result.total:
+        save_to_json(result.journals, json_filename)
+    return result
 
 
 class ParserWrapper:
-    """
-    Класс для запуска парсера журналов из GUI.
-    """
-
     def __init__(self, output_file=DEFAULT_DATABASE):
-        """
-        Инициализация обертки парсера
-
-        Args:
-            output_file (str): Имя файла для сохранения результатов
-        """
         self.output_file = database_path(output_file)
 
-    def run_parser(self):
-        """
-        Запуск парсера и возврат результатов
-
-        Returns:
-            dict: Словарь с результатами парсинга:
-                  journals_processed - количество обработанных журналов
-                  white_list_journals - количество журналов в белом списке
-                  rsci_journals - количество журналов в RSCI
-        """
+    def run_parser(self) -> dict:
         try:
-            journals = asyncio.run(refresh_journals(self.output_file))
+            result = asyncio.run(refresh_journals(self.output_file))
+            journals = result.journals
+            if len(journals) < result.total:
+                return {"preview": journals, "total": result.total}
             return {
                 "journals_processed": len(journals),
                 "white_list_journals": sum(
@@ -54,11 +35,5 @@ class ParserWrapper:
                 ),
                 "rsci_journals": sum(1 for j in journals if j.get("RSCI")),
             }
-        except Exception as e:
-            # В случае любой ошибки возвращаем нули
-            return {
-                "journals_processed": 0,
-                "white_list_journals": 0,
-                "rsci_journals": 0,
-                "error": str(e)
-            }
+        except Exception as exc:
+            return {"error": str(exc)}

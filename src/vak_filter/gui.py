@@ -29,6 +29,7 @@ class JournalAnalyzerApp:
         """
         self.root = root
         self.db = JournalDatabase()
+        self.preview_total = None
         self.parser = ParserWrapper()
 
         # Настройка стилей
@@ -371,7 +372,9 @@ class JournalAnalyzerApp:
         rsci_count = sum(1 for j in all_journals if j.get("RSCI"))
 
         # Обновляем переменные статистики
-        self.total_journals_var.set(f"Всего: {total}")
+        self.total_journals_var.set(
+            f"Доступно: {total} из {self.preview_total}" if self.preview_total else f"Всего: {total}"
+        )
         self.white_list_journals_var.set(f"В БС: {white_list_count}")
         self.rsci_journals_var.set(f"В RSCI: {rsci_count}")
 
@@ -454,13 +457,14 @@ class JournalAnalyzerApp:
             return
 
         # Путь к файлу Excel
-        excel_path = os.path.join(os.getcwd(), "vak_journals_filtered.xlsx")
+        filename = "vak_journals_preview.xlsx" if self.preview_total else "vak_journals_filtered.xlsx"
+        excel_path = os.path.join(os.getcwd(), filename)
 
         # Экспортируем в Excel
         if self.db.export_to_excel(filtered_journals, excel_path):
             # Показываем сообщение об успешном экспорте
             msg = (
-                f"Отфильтровано {len(filtered_journals)} журналов.\n"
+                f"Отфильтровано {len(filtered_journals)} журналов.\n{excel_path}"
             )
             messagebox.showinfo("Экспорт завершен", msg)
 
@@ -531,6 +535,23 @@ class JournalAnalyzerApp:
             self._update_failed(result["error"] or "Неизвестная ошибка парсера")
             return
 
+        if "preview" in result:
+            journals = result["preview"]
+            total = result["total"]
+            summary = f"ВАК открыл {len(journals)} из {total} журналов."
+            if messagebox.askyesno(
+                "Неполная выборка",
+                f"{summary} Локальная база не изменена.\n\n"
+                "Использовать доступные записи для фильтрации и экспорта до перезапуска?"
+            ):
+                self.db.journals = journals
+                self.preview_total = total
+                self.update_journal_list()
+                self.status_var.set(f"{summary} Выборка временная.")
+            else:
+                self.status_var.set("Неполная выборка отклонена. Данные не изменены.")
+            return
+
         # Перезагружаем данные
         success = self.db.load_data()
 
@@ -542,6 +563,7 @@ class JournalAnalyzerApp:
             )
             return
 
+        self.preview_total = None
         # Обновляем статистику в интерфейсе
         self.update_journal_list()
 
