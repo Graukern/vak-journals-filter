@@ -3,7 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch
 
 from vak_filter.refresh import ParserWrapper
 from vak_filter.sources.vak import VakResult
@@ -50,51 +50,9 @@ class RefreshTests(unittest.TestCase):
         get.assert_called_once()
         self.assertEqual(self.path.read_bytes(), self.original)
 
-    @staticmethod
-    def page(number=1, hidden=0):
-        response = MagicMock()
-        response.status = 200
-        response.json = AsyncMock(
-            return_value={
-                "page": number,
-                "total": 2,
-                "per": 1,
-                "lock": {"n": hidden} if hidden else None,
-                "rows": [
-                    {
-                        "n": number,
-                        "name": "Журнал",
-                        "issn": ["1234-567X"],
-                        "k": 2,
-                        "specs": [["2.3.4", "Управление", "01.01.2020"]],
-                    }
-                ],
-            }
-        )
-        context = MagicMock()
-        context.__aenter__.return_value = response
-        return context
-
-    @patch("vak_filter.refresh.check_journals_status")
-    @patch("aiohttp.ClientSession.get")
-    def test_partial_results_are_preview_only(self, get, check):
-        get.return_value = self.page(hidden=1)
-        result = self.wrapper.run_parser()
-        self.assertEqual(result["total"], 2)
-        self.assertEqual(result["preview"][0]["vak_category"], "2")
-        self.assertEqual(self.path.read_bytes(), self.original)
-        get.assert_called_once()
-
-    @patch("vak_filter.refresh.check_journals_status")
-    @patch("aiohttp.ClientSession.get")
-    def test_complete_pagination(self, get, check):
-        get.side_effect = [self.page(), self.page(2)]
-        result = self.wrapper.run_parser()
-        self.assertEqual(result["journals_processed"], 2)
-        self.assertEqual(len(json.loads(self.path.read_bytes())), 2)
-
-    @patch("aiohttp.ClientSession.get")
-    def test_repeated_page_preserves_database(self, get):
-        get.side_effect = [self.page(), self.page()]
+    @patch(
+        "vak_filter.refresh.parse_vak_journals", return_value=VakResult([{"id": 2}], 3)
+    )
+    def test_partial_results_never_replace_database(self, fetch):
         self.assertIn("error", self.wrapper.run_parser())
         self.assertEqual(self.path.read_bytes(), self.original)

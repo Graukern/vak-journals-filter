@@ -12,9 +12,10 @@ async def refresh_journals(json_filename=DEFAULT_DATABASE) -> VakResult:
     result = await parse_vak_journals()
     if not result.journals:
         raise RuntimeError("В перечне ВАК не найдены журналы по специальности 2.3.4")
+    if len(result.journals) != result.total:
+        raise RuntimeError("Неполный перечень ВАК")
     await check_journals_status(result.journals)
-    if len(result.journals) == result.total:
-        save_to_json(result.journals, json_filename)
+    save_to_json(result.journals, json_filename)
     return result
 
 
@@ -26,9 +27,9 @@ class ParserWrapper:
         try:
             result = asyncio.run(refresh_journals(self.output_file))
             journals = result.journals
-            if len(journals) < result.total:
-                return {"preview": journals, "total": result.total}
             return {
+                "edition": journals[0].get("vak_edition", "—"),
+                "unconfirmed": sum(j.get("vak_category") == "none" for j in journals),
                 "journals_processed": len(journals),
                 "white_list_journals": sum(
                     j.get("white_level") not in (None, "", "none") for j in journals

@@ -63,6 +63,10 @@ def read_list(doc):
     edition = as_date(match[1])
     journals = []
     for number, cells in rows(doc, 70, r"\d+\."):
+        if any(
+            t.rstrip(".") == SPECIALTY and not 301 <= x < 504 for _, x, _, t in cells
+        ):
+            raise ValueError(f"Изменилась разметка специальностей ВАК № {number}")
         points = [
             (page, y)
             for page, x, y, t in cells
@@ -174,4 +178,6 @@ def parse_documents(list_path, category_path):
         index = read_categories(doc, as_date(journals[0]["vak_edition"]))
     for journal in journals:
         assign_category(journal, index)
+    if all(j["vak_category"] == "none" for j in journals):
+        raise ValueError("Не удалось сопоставить ни одной категории ВАК")
     return journals
