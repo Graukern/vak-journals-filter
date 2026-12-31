@@ -28,7 +28,6 @@ class JournalAnalyzerApp:
         """
         self.root = root
         self.db = JournalDatabase()
-        self.preview_total = None
         self.parser = ParserWrapper()
 
         # Настройка стилей
@@ -188,7 +187,7 @@ class JournalAnalyzerApp:
         ).pack(anchor=tk.W, pady=1)
 
         ttk.Checkbutton(
-            vak_frame, text="Без категории", variable=self.vak_categories["none"]
+            vak_frame, text="Не подтверждена", variable=self.vak_categories["none"]
         ).pack(anchor=tk.W, pady=1)
 
         # Добавляем чекбоксы для белого списка
@@ -288,16 +287,21 @@ class JournalAnalyzerApp:
         rsci_count = sum(1 for j in all_journals if j.get("RSCI"))
 
         # Обновляем переменные статистики
-        self.total_journals_var.set(
-            f"Доступно: {total} из {self.preview_total}"
-            if self.preview_total
-            else f"Всего: {total}"
-        )
+        self.total_journals_var.set(f"Всего: {total}")
         self.white_list_journals_var.set(f"В БС: {white_list_count}")
         self.rsci_journals_var.set(f"В RSCI: {rsci_count}")
 
         # Обновляем статус
-        self.status_var.set(f"База содержит {total} журналов")
+        edition = all_journals[0].get("vak_edition") if total else None
+        self.status_var.set(
+            f"Перечень ВАК от {edition} · {total} журналов"
+            if edition
+            else (
+                "Старая база. Обновите данные из перечня ВАК."
+                if total
+                else "Нажмите «Обновить» для загрузки перечня ВАК."
+            )
+        )
 
     def _get_selected_filters(self):
         """
@@ -372,11 +376,7 @@ class JournalAnalyzerApp:
             return
 
         # Путь к файлу Excel
-        filename = (
-            "vak_journals_preview.xlsx"
-            if self.preview_total
-            else "vak_journals_filtered.xlsx"
-        )
+        filename = "vak_journals_filtered.xlsx"
         excel_path = os.path.join(os.getcwd(), filename)
 
         # Экспортируем в Excel
@@ -442,23 +442,6 @@ class JournalAnalyzerApp:
             self._update_failed(result["error"] or "Неизвестная ошибка парсера")
             return
 
-        if "preview" in result:
-            journals = result["preview"]
-            total = result["total"]
-            summary = f"ВАК открыл {len(journals)} из {total} журналов."
-            if messagebox.askyesno(
-                "Неполная выборка",
-                f"{summary} Локальная база не изменена.\n\n"
-                "Использовать доступные записи для фильтрации и экспорта до перезапуска?",
-            ):
-                self.db.journals = journals
-                self.preview_total = total
-                self.update_journal_list()
-                self.status_var.set(f"{summary} Выборка временная.")
-            else:
-                self.status_var.set("Неполная выборка отклонена. Данные не изменены.")
-            return
-
         # Перезагружаем данные
         success = self.db.load_data()
 
@@ -469,7 +452,6 @@ class JournalAnalyzerApp:
             )
             return
 
-        self.preview_total = None
         # Обновляем статистику в интерфейсе
         self.update_journal_list()
 
@@ -484,7 +466,9 @@ class JournalAnalyzerApp:
 
         info_msg = (
             f"База журналов успешно обновлена!\n\n"
+            f"Перечень ВАК от {result.get('edition', '—')}\n"
             f"Всего журналов: {journals_count}\n"
+            f"Категория не подтверждена: {result.get('unconfirmed', 0)}\n"
             f"В белом списке: {white_list_count}\n"
             f"В RSCI: {rsci_count}"
         )

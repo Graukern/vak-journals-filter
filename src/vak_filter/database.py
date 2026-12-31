@@ -194,11 +194,20 @@ class JournalDatabase:
                     {
                         "Название журнала": journal.get("name_of_publication", ""),
                         "ISSN": journal.get("issn", ""),
-                        "Категория ВАК": journal.get("vak_category", "none"),
+                        "Категория ВАК": "Не подтверждена"
+                        if journal.get("vak_category", "none") == "none"
+                        else journal["vak_category"],
                         "Уровень белого списка": journal.get("white_level", "none"),
                         "RSCI": "Да" if journal.get("RSCI") else "Нет",
                         "Ссылка elibrary": journal.get("elibrary_url", ""),
                         "Ссылка РЦНИ": journal.get("rcsi_url", ""),
+                        "Редакция ВАК": journal.get("vak_edition", ""),
+                        "Страница перечня": journal.get("vak_page", ""),
+                        "Сопоставление": journal.get("category_match", ""),
+                        "Название в категориях": journal.get("category_name", ""),
+                        "Страница категорий": journal.get("category_page", ""),
+                        "Перечень ВАК": journal.get("vak_url", ""),
+                        "Категории ВАК": journal.get("category_url", ""),
                     }
                 )
 
