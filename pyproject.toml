@@ -1,6 +1,6 @@
 [project]
 name = "vak-journals-filter"
-version = "0.0.1"
+version = "0.0.2"
 description = "Фильтр журналов ВАК по специальности 2.3.4"
 readme = "README.md"
 requires-python = ">=3.11"
