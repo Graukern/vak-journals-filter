@@ -11,6 +11,7 @@ if __name__ == "__main__":
             "--name=VAK_Filter",
             "--windowed",
             "--onefile",
+            "--copy-metadata=vak-journals-filter",
             "--hidden-import=openpyxl",
             f"--paths={root / 'src'}",
             str(root / "main.py"),

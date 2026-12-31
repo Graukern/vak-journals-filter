@@ -5,6 +5,8 @@ from urllib.parse import urlencode
 
 import aiohttp
 
+from .. import __version__
+
 SPECIALTY = "2.3.4"
 SEARCH_URL = "https://vak.academy/api/search"
 
@@ -54,7 +56,7 @@ async def parse_vak_journals() -> VakResult:
     ids: set[str] = set()
     page = 1
     total = None
-    headers = {"User-Agent": "VakJournalsFilter/1.0"}
+    headers = {"User-Agent": f"VakJournalsFilter/{__version__}"}
     try:
         async with aiohttp.ClientSession(
             headers=headers, timeout=aiohttp.ClientTimeout(total=20)
