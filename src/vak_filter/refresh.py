@@ -1,12 +1,24 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
+"""Обновление локального перечня журналов."""
 
-"""
-Модуль-обертка для парсера журналов.
-Используется для запуска парсера из графического интерфейса.
-"""
+import asyncio
 
 from .paths import DEFAULT_DATABASE, database_path
+from .sources.rcsi import check_journals_status
+from .sources.vak import parse_vak_journals
+from .storage import save_to_json
+
+
+async def refresh_journals(json_filename=DEFAULT_DATABASE):
+    base_url = (
+        "https://vak.academy/?q=&issn=&scientific_specialties=2.3.4&category="
+        "&records_per_page=50"
+    )
+    journals = await parse_vak_journals(base_url)
+    if not journals:
+        raise RuntimeError("В перечне ВАК не найдены журналы по специальности 2.3.4")
+    await check_journals_status(journals)
+    save_to_json(journals, json_filename)
+    return journals
 
 
 class ParserWrapper:
@@ -34,10 +46,7 @@ class ParserWrapper:
                   rsci_journals - количество журналов в RSCI
         """
         try:
-            # Импортируем парсер напрямую вместо запуска через subprocess
-            from . import parser
-
-            journals = parser.main(self.output_file)
+            journals = asyncio.run(refresh_journals(self.output_file))
             return {
                 "journals_processed": len(journals),
                 "white_list_journals": sum(

@@ -7,7 +7,10 @@
 
 import json
 import os
+
 import pandas as pd
+
+from .storage import save_to_json
 from .paths import DEFAULT_DATABASE, database_path
 
 
@@ -61,8 +64,7 @@ class JournalDatabase:
             journals = self.journals
 
         try:
-            with open(self.filename, 'w', encoding='utf-8') as file:
-                json.dump(journals, file, ensure_ascii=False, indent=2)
+            save_to_json(journals, self.filename)
             return True
         except Exception as e:
             print(f"Ошибка при сохранении данных: {e}")

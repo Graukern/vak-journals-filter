@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vak_filter.parser import save_to_json
+from vak_filter.storage import save_to_json
 
 
 class StorageTests(unittest.TestCase):
