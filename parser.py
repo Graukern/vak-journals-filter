@@ -1,5 +1,6 @@
 from bs4 import BeautifulSoup
 import json
+import tempfile
 import re
 import os
 import asyncio
@@ -591,12 +592,18 @@ def save_to_json(data, filename):
     # Полный путь к файлу
     full_path = os.path.join(app_dir, filename)
     
+    # Замена в пределах одного каталога сохраняет прежнюю базу при сбое записи.
+    temp = tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=os.path.dirname(full_path), delete=False
+    )
     try:
-        with open(full_path, 'w', encoding='utf-8') as f:
-            json.dump(data, f, ensure_ascii=False, indent=4)
-        print(f"Данные успешно сохранены в файл {full_path}")
-    except Exception as e:
-        print(f"Ошибка при сохранении в JSON: {e}")
+        with temp:
+            json.dump(data, temp, ensure_ascii=False, indent=4)
+        os.replace(temp.name, full_path)
+    finally:
+        if os.path.exists(temp.name):
+            os.unlink(temp.name)
+
 
 async def main_async():
     # Имя JSON-файла с данными
@@ -655,4 +662,4 @@ def main():
     asyncio.run(main_async())
 
 if __name__ == "__main__":
-    main() 
+    main()
