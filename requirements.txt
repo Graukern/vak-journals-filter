@@ -1,6 +1,0 @@
-beautifulsoup4
-aiohttp
-requests
-pandas
-openpyxl
-pyinstaller 

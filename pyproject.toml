@@ -1,0 +1,15 @@
+[project]
+name = "vak-journals-filter"
+version = "1.0.0"
+description = "Фильтр журналов ВАК по специальности 2.3.4"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "aiohttp>=3.10,<4",
+    "beautifulsoup4>=4.12,<5",
+    "openpyxl>=3.1,<4",
+    "pandas>=2.2,<4",
+]
+
+[dependency-groups]
+build = ["pyinstaller>=6.10,<7"]
